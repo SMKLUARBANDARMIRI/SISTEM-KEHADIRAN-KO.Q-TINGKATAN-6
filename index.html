@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>SISTEM KEHADIRAN KO.Q</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SistemKoQ Tingkatan 6</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .toggle-checkbox:checked { right: 0; border-color: #10B981; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #10B981; }
+        
+        /* Animasi */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white shadow-md flex flex-col hidden md:flex z-10">
+        <div class="p-6 border-b flex items-center space-x-3">
+            <img src="https://i.ibb.co/MyNfZdTC/images-11.jpg" alt="Logo SistemKoQ" class="w-12 h-12 object-contain rounded-lg shadow-sm">
+            <h1 class="text-xl font-bold text-blue-800 leading-tight">SistemKoQ<br><span class="text-sm text-gray-500">Tingkatan 6</span></h1>
+        </div>
+        <nav class="flex-1 p-4 space-y-2">
+            <button onclick="switchMenu('kehadiran')" id="nav-kehadiran" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg bg-blue-50 text-blue-700 font-semibold transition-colors">
+                <i class="fas fa-clipboard-list w-5"></i>
+                <span>Rekod Kehadiran</span>
+            </button>
+            <button onclick="switchMenu('analisis')" id="nav-analisis" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fas fa-chart-bar w-5"></i>
+                <span>Analisis</span>
+            </button>
+            <button onclick="switchMenu('tetapan')" id="nav-tetapan" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fas fa-cog w-5"></i>
+                <span>Tetapan</span>
+            </button>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Mobile Header -->
+        <header class="bg-white shadow p-4 flex justify-between items-center md:hidden">
+            <div class="flex items-center space-x-2">
+                <img src="https://i.ibb.co/MyNfZdTC/images-11.jpg" alt="Logo SistemKoQ" class="w-8 h-8 object-contain rounded shadow-sm">
+                <h1 class="text-lg font-bold text-blue-800">SistemKoQ Tingkatan 6</h1>
+            </div>
+            <button onclick="document.querySelector('aside').classList.toggle('hidden')" class="text-gray-600"><i class="fas fa-bars text-xl"></i></button>
+        </header>
+
+        <div class="p-4 md:p-8 flex-1 max-w-6xl mx-auto w-full">
+
+            <!-- TAB 1: REKOD KEHADIRAN -->
+            <div id="kehadiran" class="tab-content active fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Rekod Kehadiran</h2>
+                    <div class="flex items-center space-x-2 bg-white px-4 py-2 rounded-lg shadow-sm border">
+                        <label class="text-sm text-gray-500">Tarikh:</label>
+                        <input type="date" id="tarikh" class="text-sm font-semibold outline-none text-gray-700">
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-600 mb-2">Jenis Kokurikulum</label>
+                            <div class="flex rounded-md shadow-sm" role="group">
+                                <button type="button" onclick="setCategory('uniform')" id="btn-cat-uniform" class="flex-1 px-4 py-2 text-sm font-medium border border-gray-200 rounded-l-lg bg-blue-50 text-blue-600 focus:z-10 focus:ring-2 focus:ring-blue-500 transition-colors">Unit Beruniform</button>
+                                <button type="button" onclick="setCategory('persatuan')" id="btn-cat-persatuan" class="flex-1 px-4 py-2 text-sm font-medium border-t border-b border-gray-200 bg-white text-gray-900 hover:bg-gray-50 focus:z-10 focus:ring-2 focus:ring-blue-500 transition-colors">Kelab/Persatuan</button>
+                                <button type="button" onclick="setCategory('sukan')" id="btn-cat-sukan" class="flex-1 px-4 py-2 text-sm font-medium border border-gray-200 rounded-r-lg bg-white text-gray-900 hover:bg-gray-50 focus:z-10 focus:ring-2 focus:ring-blue-500 transition-colors">Sukan/Permainan</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-600 mb-2">Nama Unit</label>
+                            <select id="unitSelect" onchange="loadStudents()" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 outline-none">
+                                <option value="">Sila Pilih Unit...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="studentContainer" class="hidden">
+                        <div class="overflow-x-auto rounded-lg border border-gray-200">
+                            <table class="w-full text-sm text-left text-gray-500">
+                                <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b">
+                                    <tr>
+                                        <th scope="col" class="px-6 py-3 w-16">Bil</th>
+                                        <th scope="col" class="px-6 py-3">Nama Pelajar</th>
+                                        <th scope="col" class="px-6 py-3 w-48">Kelas</th>
+                                        <th scope="col" class="px-6 py-3 w-32 text-center">Kehadiran</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="studentTableBody">
+                                    <!-- Rows dipaparkan guna JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-6 flex justify-end">
+                            <button onclick="simpanKehadiran()" id="btnSimpan" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-6 rounded-lg shadow transition flex items-center space-x-2">
+                                <i class="fas fa-save"></i>
+                                <span>Simpan Kehadiran</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: ANALISIS -->
+            <div id="analisis" class="tab-content fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Analisis Kehadiran</h2>
+                    <!-- Badge Status Sync -->
+                    <span id="syncStatus" class="hidden"></span>
+                </div>
+                
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-white rounded-xl shadow-sm border p-6 flex flex-col justify-center">
+                        <h3 class="text-sm font-medium text-gray-500 mb-1">PERATUS KEHADIRAN KESELURUHAN</h3>
+                        <p class="text-3xl font-bold text-blue-600" id="stat-peratus">0.0%</p>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border p-6 flex flex-col justify-center">
+                        <h3 class="text-sm font-medium text-gray-500 mb-1">JUMLAH KEHADIRAN</h3>
+                        <p class="text-3xl font-bold text-green-500" id="stat-hadir">0</p>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border p-6 flex flex-col justify-center">
+                        <h3 class="text-sm font-medium text-gray-500 mb-1">JUMLAH REKOD</h3>
+                        <p class="text-3xl font-bold text-gray-800" id="stat-total">0</p>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <h3 class="text-sm font-bold text-gray-700 mb-4">Pecahan Keseluruhan</h3>
+                        <div class="relative h-64 w-full flex justify-center">
+                            <canvas id="donutChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <h3 class="text-sm font-bold text-gray-700 mb-4">Kehadiran Mengikut Kategori</h3>
+                        <div class="relative h-64 w-full">
+                            <canvas id="barCatChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <h3 class="text-sm font-bold text-gray-700 mb-4">Kehadiran Mengikut Kelas</h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="barClassChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: TETAPAN -->
+            <div id="tetapan" class="tab-content fade-in">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Tetapan Sambungan</h2>
+                
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">Sistem Tersambung Secara Automatik</h3>
+                    
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4 text-sm text-green-800">
+                        <p class="font-bold mb-2"><i class="fas fa-check-circle mr-2"></i>URL Automatik Telah Diaktifkan!</p>
+                        <p>Sistem ini telah dikonfigurasi secara terus di dalam kod sumber. Anda tidak perlu lagi memasukkan URL Google Apps Script secara manual di komputer atau telefon bimbit lain. Sistem akan terus menyimpan dan membaca dari pangkalan data yang ditetapkan.</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Web App URL (Ditetapkan oleh Kod)</label>
+                        <input type="url" id="gasUrlInput" class="w-full bg-gray-100 border border-gray-300 text-gray-500 rounded-lg block p-2.5 outline-none cursor-not-allowed" disabled>
+                    </div>
+                </div>
+
+                <div class="bg-gray-900 rounded-xl shadow-sm border p-6 mb-10">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-white">Kod Apps Script (Code.gs) - Rujukan</h3>
+                        <button onclick="copyCode()" class="bg-gray-700 hover:bg-gray-600 text-white text-xs py-1 px-3 rounded transition"><i class="fas fa-copy mr-1"></i> Salin Kod</button>
+                    </div>
+                    <pre class="bg-black text-green-400 p-4 rounded text-xs overflow-x-auto" id="gasCodeBox" style="max-height: 400px; overflow-y: auto;">
+function doGet(e) {
+  var sheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
+  var sheet = SpreadsheetApp.openById(sheetId).getSheetByName("Kehadiran");
+  
+  if (!sheet) {
+    return ContentService.createTextOutput(JSON.stringify({"status": "success", "data":[]})).setMimeType(ContentService.MimeType.JSON);
+  }
+  
+  var data = sheet.getDataRange().getDisplayValues(); 
+  var records =[];
+  
+  for (var i = 1; i < data.length; i++) {
+    records.push({
+      tarikh: data[i][1],
+      kategori: data[i][2],
+      unit: data[i][3],
+      bil: data[i][4],
+      nama: data[i][5],
+      kelas: data[i][6],
+      status: data[i][7]
+    });
+  }
+  
+  return ContentService.createTextOutput(JSON.stringify({"status": "success", "data": records})).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var sheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
+  var sheet = SpreadsheetApp.openById(sheetId).getSheetByName("Kehadiran");
+  
+  if (!sheet) {
+    sheet = SpreadsheetApp.openById(sheetId).insertSheet("Kehadiran");
+    sheet.appendRow(["Timestamp", "Tarikh", "Kategori", "Unit", "Bil", "Nama Pelajar", "Kelas", "Kehadiran"]);
+  }
+  
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var records = data.records;
+    var timestamp = new Date();
+    
+    records.forEach(function(rec) {
+      sheet.appendRow([
+        timestamp, 
+        data.tarikh, 
+        data.kategori, 
+        data.unit, 
+        rec.bil, 
+        rec.nama, 
+        rec.kelas, 
+        rec.status
+      ]);
+    });
+    
+    return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
+  } catch(error) {
+    return ContentService.createTextOutput(JSON.stringify({"status": "error", "message": error.message})).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+                    </pre>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Script Utama -->
+    <script>
+        // =============================================================
+        // TETAPAN AUTOMATIK GOOGLE SHEET (DI SINI)
+        // =============================================================
+        // URL di bawah telah dimasukkan dan akan digunakan secara automatik
+        const AUTOMATIK_GAS_URL = "https://script.google.com/macros/s/AKfycbx0rS92lXekG0w9hv-ob70KIudsdjLo-GqS8KBsid3vMKATGBeB0dcrdT6MUcyuCoVo/exec"; 
+
+        function getGasUrl() {
+            // Menggunakan URL automatik di atas untuk semua fungsi (Simpan & Baca)
+            return AUTOMATIK_GAS_URL;
+        }
+        // =============================================================
+
+
+        // -------------------------------------------------------------
+        // 1. DATA PELAJAR
+        // -------------------------------------------------------------
+        const studentsData =[
+            { bil: 1, nama: "ANATASIA ANAK ACHAU", kelas: "SHAKESPEARE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 2, nama: "AQIL ZIKRY ASUN BIN JEFRI", kelas: "SHAKESPEARE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 3, nama: "DANIEL RHAFELLY ANAK RAZIS", kelas: "SHAKESPEARE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 4, nama: "EVILLSTER ANAK RABAN", kelas: "SHAKESPEARE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 5, nama: "FLECTHER EGOT ANAK RIMONG", kelas: "SHAKESPEARE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 6, nama: "LYANA SANDRA ANAK MATHEW", kelas: "SHAKESPEARE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 7, nama: "MARY VILNA VENESSIE ANAK KEMARAU", kelas: "SHAKESPEARE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 8, nama: "NOOR ATIKA BINTI ABDULLAH", kelas: "SHAKESPEARE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 9, nama: "NUR ANNISSA BINTI KASDI", kelas: "SHAKESPEARE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 10, nama: "NUR BATRISYA BALQIS BINTI TAIP", kelas: "SHAKESPEARE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 11, nama: "NUR RABIATUL ADAWIYAH BINTI ABDULLAH", kelas: "SHAKESPEARE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 12, nama: "NURUL EMMYELLE FADHRYEESHA BINTI JAMIL", kelas: "SHAKESPEARE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 13, nama: "NURUL HUWAIDA BINTI MOHD JUNAIDI", kelas: "SHAKESPEARE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 14, nama: "OZZY ANAK LANNY", kelas: "SHAKESPEARE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 15, nama: "PATRICIA MANDA ANAK BESI", kelas: "SHAKESPEARE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 16, nama: "UNICE SHELLVINA BATA ANAK HARRY ENDAH", kelas: "SHAKESPEARE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 17, nama: "WILSON DANGIH ANAK DICKEY", kelas: "SHAKESPEARE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 18, nama: "ADRIAN DAFIQ BIN DILHAM", kelas: "HEMINGWAY", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 19, nama: "AGNES EVELYNNA ANAK ROLAND", kelas: "HEMINGWAY", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 20, nama: "ALEXANDER HARRIS ANAK SEDU", kelas: "HEMINGWAY", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 21, nama: "BETHRICE ENYA ANAK PANTING", kelas: "HEMINGWAY", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 22, nama: "CLAUDYA ANAK PINI", kelas: "HEMINGWAY", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 23, nama: "ESTHER LYNNE ANAK ROBERT", kelas: "HEMINGWAY", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 24, nama: "FATIN AINSYIRAH BINTI ABDUL BATAH", kelas: "HEMINGWAY", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 25, nama: "FERA VERANA ROSCIAMOY ANAK TONY", kelas: "HEMINGWAY", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 26, nama: "JEFF FREDDY ANAK MEKAL SAMAT", kelas: "HEMINGWAY", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 27, nama: "KIYANA RINYA ANAK FRANKIE", kelas: "HEMINGWAY", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 28, nama: "MOHAMMAD HAIKAL BIN MOHAMMAD SAIFUL", kelas: "HEMINGWAY", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 29, nama: "MUHAMMAD HAZLIE BIN HASVIE", kelas: "HEMINGWAY", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 30, nama: "NAUFAL HAIQKAL BIN ROSLI", kelas: "HEMINGWAY", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 31, nama: "NICA WINEFRIDE SERNI ANAK ROMEO", kelas: "HEMINGWAY", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 32, nama: "NURHAZIQAH HAZIRAH BINTI SHARIP", kelas: "HEMINGWAY", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 33, nama: "SHERENNY SHIAAN ANAK SALAU", kelas: "HEMINGWAY", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 34, nama: "ALXESA TASA ANAK BARAN", kelas: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 35, nama: "ATIKAH UMAIRAH BINTI BAKAR", kelas: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 36, nama: "BEATRICE SHARVINE ANAK THOMAS", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 37, nama: "CATHERINE CHOO MEI YING", kelas: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 38, nama: "DEBBIE MIRANIE ANAK JUYAH", kelas: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 39, nama: "DINA MATIUS", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 40, nama: "ELIZABETH SURING", kelas: "CARNEGIE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 41, nama: "ERVICKSON ENGGAT ANAK ERIC", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 42, nama: "EVELICHIANA ANAK MULIAM ATAN", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 43, nama: "EVELYNISHA ANAK REYMOND", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 44, nama: "FELIXSTHER BRAYEN ANAK FABIAN", kelas: "CARNEGIE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 45, nama: "FELYCIA BLULA ANAK DENGA", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 46, nama: "JACKRIECK JOPAS ANAK BERUANG", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 47, nama: "JUMRIANI BINTI ALI", kelas: "CARNEGIE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 48, nama: "MCLYANA JOANNIS USUN LAWAI", kelas: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 49, nama: "MOHAMMAD HAFIZ GABRIEL BIN ABDULLAH", kelas: "CARNEGIE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 50, nama: "NUR JUNAINAH BINTI JUDIN", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 51, nama: "NURUL ROHAIDA BINTI KADIR", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 52, nama: "RINDIANI ROLIA ANAK RAKAWI", kelas: "CARNEGIE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 53, nama: "ROSENDA ANAK JOHN", kelas: "CARNEGIE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
+            { bil: 54, nama: "STEFANUS NIGELL SAMUEL", kelas: "CARNEGIE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" }
+        ];
+
+        // -------------------------------------------------------------
+        // 2. STATE APP & LOGIK UI
+        // -------------------------------------------------------------
+        let currentCategory = 'uniform'; 
+        let currentStudents =[];
+        let attendanceState = {};
+        
+        let savedRecords = JSON.parse(localStorage.getItem('koko_records')) ||[];
+
+        window.onload = () => {
+            document.getElementById('tarikh').valueAsDate = new Date();
+            setCategory('uniform');
+            loadSettings();
+            initCharts();
+            updateDashboardStats();
+        };
+
+        function switchMenu(menuId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(menuId).classList.add('active');
+
+            let navs =['nav-kehadiran', 'nav-analisis', 'nav-tetapan'];
+            navs.forEach(id => {
+                let el = document.getElementById(id);
+                el.classList.remove('bg-blue-50', 'text-blue-700', 'font-semibold');
+                el.classList.add('text-gray-600');
+            });
+
+            let activeNav = document.getElementById('nav-' + menuId);
+            activeNav.classList.remove('text-gray-600');
+            activeNav.classList.add('bg-blue-50', 'text-blue-700', 'font-semibold');
+
+            if (menuId === 'analisis') updateDashboardStats();
+        }
+
+        function setCategory(cat) {
+            currentCategory = cat;
+            
+            let btns =['uniform', 'persatuan', 'sukan'];
+            btns.forEach(b => {
+                let el = document.getElementById('btn-cat-' + b);
+                el.classList.remove('bg-blue-50', 'text-blue-600');
+                el.classList.add('bg-white', 'text-gray-900');
+            });
+            let activeBtn = document.getElementById('btn-cat-' + cat);
+            activeBtn.classList.remove('bg-white', 'text-gray-900');
+            activeBtn.classList.add('bg-blue-50', 'text-blue-600');
+
+            let units =[...new Set(studentsData.map(s => s[cat]))].filter(val => val !== "" && val != null);
+            
+            let select = document.getElementById('unitSelect');
+            select.innerHTML = '<option value="">Sila Pilih Unit...</option>';
+            units.forEach(u => {
+                select.innerHTML += `<option value="${u}">${u}</option>`;
+            });
+
+            document.getElementById('studentContainer').classList.add('hidden');
+        }
+
+        function loadStudents() {
+            let unit = document.getElementById('unitSelect').value;
+            let container = document.getElementById('studentContainer');
+            
+            if (!unit) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            currentStudents = studentsData.filter(s => s[currentCategory] === unit);
+            
+            let tbody = document.getElementById('studentTableBody');
+            tbody.innerHTML = '';
+            attendanceState = {};
+
+            currentStudents.forEach((std, index) => {
+                attendanceState[std.bil] = 'Hadir';
+                let tr = document.createElement('tr');
+                tr.className = "bg-white border-b hover:bg-gray-50";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-900">${index + 1}</td>
+                    <td class="px-6 py-4">${std.nama}</td>
+                    <td class="px-6 py-4 text-xs">${std.kelas}</td>
+                    <td class="px-6 py-4 text-center">
+                        <button onclick="toggleHadir(${std.bil})" id="btn-hadir-${std.bil}" class="bg-green-100 text-green-700 hover:bg-green-200 font-semibold py-1 px-3 rounded-full text-xs transition-colors shadow-sm border border-green-200 w-24">
+                            <i class="fas fa-check mr-1"></i> Hadir
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            container.classList.remove('hidden');
+        }
+
+        function toggleHadir(bil) {
+            let btn = document.getElementById(`btn-hadir-${bil}`);
+            if (attendanceState[bil] === 'Hadir') {
+                attendanceState[bil] = 'Tidak Hadir';
+                btn.className = "bg-red-100 text-red-700 hover:bg-red-200 font-semibold py-1 px-3 rounded-full text-xs transition-colors shadow-sm border border-red-200 w-24";
+                btn.innerHTML = '<i class="fas fa-times mr-1"></i> Tidak';
+            } else {
+                attendanceState[bil] = 'Hadir';
+                btn.className = "bg-green-100 text-green-700 hover:bg-green-200 font-semibold py-1 px-3 rounded-full text-xs transition-colors shadow-sm border border-green-200 w-24";
+                btn.innerHTML = '<i class="fas fa-check mr-1"></i> Hadir';
+            }
+        }
+
+        function simpanKehadiran() {
+            let tarikh = document.getElementById('tarikh').value;
+            let unit = document.getElementById('unitSelect').value;
+            
+            if(!tarikh || !unit) {
+                alert("Sila pastikan tarikh dan unit dipilih."); return;
+            }
+
+            let btnSimpan = document.getElementById('btnSimpan');
+            btnSimpan.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...';
+            btnSimpan.disabled = true;
+
+            let recordsToSave = currentStudents.map(std => ({
+                bil: std.bil,
+                nama: std.nama,
+                kelas: std.kelas,
+                status: attendanceState[std.bil]
+            }));
+
+            // Backup Lokal
+            savedRecords.push(...recordsToSave.map(r => ({...r, tarikh, kategori: currentCategory, unit})));
+            localStorage.setItem('koko_records', JSON.stringify(savedRecords));
+
+            // Gunakan URL automatik
+            let gasUrl = getGasUrl();
+            if (gasUrl) {
+                let payload = {
+                    action: "simpan",
+                    tarikh: tarikh,
+                    kategori: currentCategory,
+                    unit: unit,
+                    records: recordsToSave
+                };
+
+                fetch(gasUrl, {
+                    method: 'POST',
+                    mode: 'no-cors', 
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).then(() => {
+                    berjayaSimpan(btnSimpan);
+                }).catch(err => {
+                    console.error(err);
+                    alert("Disimpan secara lokal. Gagal hantar ke Google Sheet.");
+                    berjayaSimpan(btnSimpan);
+                });
+            } else {
+                berjayaSimpan(btnSimpan);
+            }
+        }
+
+        function berjayaSimpan(btn) {
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fas fa-check mr-2"></i> Berjaya Disimpan';
+                btn.classList.replace('bg-blue-600', 'bg-green-600');
+                btn.classList.replace('hover:bg-blue-700', 'hover:bg-green-700');
+                
+                updateDashboardStats();
+
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan Kehadiran';
+                    btn.classList.replace('bg-green-600', 'bg-blue-600');
+                    btn.classList.replace('hover:bg-green-700', 'hover:bg-blue-700');
+                    btn.disabled = false;
+                    document.getElementById('studentContainer').classList.add('hidden');
+                    document.getElementById('unitSelect').value = "";
+                }, 2000);
+            }, 600);
+        }
+
+        // -------------------------------------------------------------
+        // 3. ANALISIS & CARTA
+        // -------------------------------------------------------------
+        let chartInstances = {};
+
+        function initCharts() {
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#6B7280';
+        }
+
+        async function updateDashboardStats() {
+            let gasUrl = getGasUrl();
+            let statusBadge = document.getElementById('syncStatus');
+            
+            if (gasUrl) {
+                if(statusBadge) {
+                    statusBadge.classList.remove('hidden');
+                    statusBadge.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menyegerak...';
+                    statusBadge.className = 'text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full shadow-sm flex items-center';
+                }
+                
+                document.getElementById('stat-peratus').innerText = '...';
+                document.getElementById('stat-hadir').innerText = '...';
+                document.getElementById('stat-total').innerText = '...';
+                
+                try {
+                    let res = await fetch(gasUrl, { method: 'GET' });
+                    let result = await res.json();
+                    
+                    if (result.status === 'success') {
+                        savedRecords = result.data; 
+                        localStorage.setItem('koko_records', JSON.stringify(savedRecords)); 
+                        
+                        if(statusBadge) {
+                            statusBadge.innerHTML = '<i class="fas fa-cloud-download-alt mr-1"></i> Data Google Sheet';
+                            statusBadge.className = 'text-xs font-semibold text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-full shadow-sm flex items-center';
+                        }
+                    }
+                } catch (err) {
+                    console.error("Gagal ambil data Sheet. Menggunakan data lokal.", err);
+                    savedRecords = JSON.parse(localStorage.getItem('koko_records')) ||[];
+                    if(statusBadge) {
+                        statusBadge.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i> Mod Luar Talian';
+                        statusBadge.className = 'text-xs font-semibold text-yellow-700 bg-yellow-50 border border-yellow-200 px-3 py-1 rounded-full shadow-sm flex items-center';
+                    }
+                }
+            } else {
+                savedRecords = JSON.parse(localStorage.getItem('koko_records')) ||[];
+                if(statusBadge) {
+                    statusBadge.classList.remove('hidden');
+                    statusBadge.innerHTML = '<i class="fas fa-laptop mr-1"></i> Data Lokal';
+                    statusBadge.className = 'text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-200 px-3 py-1 rounded-full shadow-sm flex items-center';
+                }
+            }
+
+            if (savedRecords.length === 0) {
+                document.getElementById('stat-peratus').innerText = '0.0%';
+                document.getElementById('stat-hadir').innerText = '0';
+                document.getElementById('stat-total').innerText = '0';
+                if(chartInstances.donut) chartInstances.donut.destroy();
+                if(chartInstances.barCat) chartInstances.barCat.destroy();
+                if(chartInstances.barClass) chartInstances.barClass.destroy();
+                return;
+            }
+
+            let totalHadir = savedRecords.filter(r => r.status === 'Hadir').length;
+            let totalRecords = savedRecords.length;
+            let peratus = ((totalHadir / totalRecords) * 100).toFixed(1);
+
+            document.getElementById('stat-peratus').innerText = peratus + '%';
+            document.getElementById('stat-hadir').innerText = totalHadir;
+            document.getElementById('stat-total').innerText = totalRecords;
+
+            renderCharts();
+        }
+
+        function renderCharts() {
+            if (savedRecords.length === 0) return;
+
+            let totalHadir = savedRecords.filter(r => r.status === 'Hadir').length;
+            let totalTidak = savedRecords.filter(r => r.status === 'Tidak Hadir').length;
+
+            if(chartInstances.donut) chartInstances.donut.destroy();
+            let ctxDonut = document.getElementById('donutChart').getContext('2d');
+            chartInstances.donut = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels:['Hadir', 'Tidak Hadir'],
+                    datasets:[{
+                        data: [totalHadir, totalTidak],
+                        backgroundColor:['#10B981', '#EF4444'],
+                        borderWidth: 0,
+                        cutout: '70%'
+                    }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            let catStats = { 'uniform': { h:0, t:0 }, 'persatuan': { h:0, t:0 }, 'sukan': { h:0, t:0 } };
+            savedRecords.forEach(r => {
+                let cat = (r.kategori || '').toLowerCase().trim();
+                if(cat.includes('uniform')) cat = 'uniform';
+                else if(cat.includes('persatuan') || cat.includes('kelab')) cat = 'persatuan';
+                else if(cat.includes('sukan') || cat.includes('permainan')) cat = 'sukan';
+
+                if(catStats[cat]) {
+                    if(r.status === 'Hadir') catStats[cat].h++;
+                    else catStats[cat].t++;
+                }
+            });
+
+            if(chartInstances.barCat) chartInstances.barCat.destroy();
+            let ctxBarCat = document.getElementById('barCatChart').getContext('2d');
+            chartInstances.barCat = new Chart(ctxBarCat, {
+                type: 'bar',
+                data: {
+                    labels:['Unit Beruniform', 'Kelab/Persatuan', 'Sukan/Permainan'],
+                    datasets:[
+                        { label: 'Hadir', data:[catStats.uniform.h, catStats.persatuan.h, catStats.sukan.h], backgroundColor: '#10B981' },
+                        { label: 'Tidak Hadir', data:[catStats.uniform.t, catStats.persatuan.t, catStats.sukan.t], backgroundColor: '#EF4444' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+            });
+
+            let classes =['SHAKESPEARE', 'HEMINGWAY', 'CARNEGIE'];
+            let classDataHadir =[0,0,0]; let classDataTidak =[0,0,0];
+            
+            savedRecords.forEach(r => {
+                let cls = (r.kelas || '').toUpperCase().trim();
+                let idx = classes.indexOf(cls);
+                if(idx !== -1) {
+                    if(r.status === 'Hadir') classDataHadir[idx]++;
+                    else classDataTidak[idx]++;
+                }
+            });
+
+            if(chartInstances.barClass) chartInstances.barClass.destroy();
+            let ctxBarClass = document.getElementById('barClassChart').getContext('2d');
+            chartInstances.barClass = new Chart(ctxBarClass, {
+                type: 'bar',
+                data: {
+                    labels: classes,
+                    datasets:[
+                        { label: 'Hadir', data: classDataHadir, backgroundColor: '#3B82F6' },
+                        { label: 'Tidak Hadir', data: classDataTidak, backgroundColor: '#9CA3AF' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        // -------------------------------------------------------------
+        // 4. TETAPAN PANGKALAN DATA
+        // -------------------------------------------------------------
+        function loadSettings() {
+            let url = getGasUrl();
+            if(url) {
+                document.getElementById('gasUrlInput').value = url;
+            }
+        }
+
+        function copyCode() {
+            let code = document.getElementById('gasCodeBox').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                alert("Kod berjaya disalin! Sila paste di Google Apps Script (Code.gs)");
+            });
+        }
+
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
