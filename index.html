@@ -166,12 +166,12 @@
                 <!-- BAHAGIAN BARU: PENGURUSAN PELAJAR -->
                 <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-user-minus mr-2 text-red-500"></i>Pengurusan Pelajar Berhenti</h3>
+                        <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-user-minus mr-2 text-red-500"></i>Pengurusan Pelajar Berhenti (Global Sync)</h3>
                         <button onclick="logKeluarAdmin()" class="text-xs bg-gray-100 text-gray-600 hover:bg-red-100 hover:text-red-600 px-3 py-1 rounded-full font-bold transition border">
                             <i class="fas fa-sign-out-alt mr-1"></i> Log Keluar Admin
                         </button>
                     </div>
-                    <p class="text-sm text-gray-500 mb-4">Jika pelajar telah berpindah atau berhenti, anda boleh memadam nama mereka dari sistem. Data kehadiran lama di Google Sheet tidak akan terjejas.</p>
+                    <p class="text-sm text-gray-500 mb-4">Jika pelajar telah berpindah/berhenti, anda boleh memadam nama mereka. Data akan dihapuskan dari senarai di SEMUA peranti yang menggunakan sistem ini.</p>
                     
                     <div class="overflow-y-auto rounded-lg border border-gray-200" style="max-height: 350px;">
                         <table class="w-full text-sm text-left text-gray-500">
@@ -207,61 +207,72 @@
 
                 <div class="bg-gray-900 rounded-xl shadow-sm border p-6 mb-10">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-white">Kod Apps Script (Code.gs) - Rujukan</h3>
+                        <h3 class="text-lg font-bold text-white">Kod Apps Script (Kemaskini Fungsi Delete Global)</h3>
                         <button onclick="copyCode()" class="bg-gray-700 hover:bg-gray-600 text-white text-xs py-1 px-3 rounded transition"><i class="fas fa-copy mr-1"></i> Salin Kod</button>
                     </div>
                     <pre class="bg-black text-green-400 p-4 rounded text-xs overflow-x-auto" id="gasCodeBox" style="max-height: 400px; overflow-y: auto;">
 function doGet(e) {
-  var sheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
-  var sheet = SpreadsheetApp.openById(sheetId).getSheetByName("Kehadiran");
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
   
-  if (!sheet) {
-    return ContentService.createTextOutput(JSON.stringify({"status": "success", "data":[]})).setMimeType(ContentService.MimeType.JSON);
-  }
-  
-  var data = sheet.getDataRange().getDisplayValues(); 
+  // 1. Ambil data kehadiran
+  var sheet = ss.getSheetByName("Kehadiran");
   var records =[];
-  
-  for (var i = 1; i < data.length; i++) {
-    records.push({
-      tarikh: data[i][1],
-      kategori: data[i][2],
-      unit: data[i][3],
-      bil: data[i][4],
-      nama: data[i][5],
-      kelas: data[i][6],
-      status: data[i][7]
-    });
+  if (sheet) {
+    var data = sheet.getDataRange().getDisplayValues(); 
+    for (var i = 1; i < data.length; i++) {
+      records.push({
+        tarikh: data[i][1], kategori: data[i][2], unit: data[i][3],
+        bil: data[i][4], nama: data[i][5], kelas: data[i][6], status: data[i][7]
+      });
+    }
   }
   
-  return ContentService.createTextOutput(JSON.stringify({"status": "success", "data": records})).setMimeType(ContentService.MimeType.JSON);
+  // 2. Ambil senarai ID pelajar dibuang (Fungsi Baru)
+  var sheetPadam = ss.getSheetByName("PelajarDibuang");
+  var deletedIds =[];
+  if (sheetPadam) {
+    var padamData = sheetPadam.getDataRange().getValues();
+    for (var j = 1; j < padamData.length; j++) {
+      if (padamData[j][0]) deletedIds.push(padamData[j][0].toString());
+    }
+  }
+  
+  return ContentService.createTextOutput(JSON.stringify({
+    "status": "success", 
+    "data": records,
+    "deleted": deletedIds
+  })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
-  var sheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
-  var sheet = SpreadsheetApp.openById(sheetId).getSheetByName("Kehadiran");
-  
-  if (!sheet) {
-    sheet = SpreadsheetApp.openById(sheetId).insertSheet("Kehadiran");
-    sheet.appendRow(["Timestamp", "Tarikh", "Kategori", "Unit", "Bil", "Nama Pelajar", "Kelas", "Kehadiran"]);
-  }
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
   
   try {
-    var data = JSON.parse(e.postData.contents);
-    var records = data.records;
+    var input = JSON.parse(e.postData.contents);
+    
+    // FUNGSI ADMIN: PADAM PELAJAR GLOBAL
+    if (input.action === "padam") {
+      var sheetPadam = ss.getSheetByName("PelajarDibuang");
+      if (!sheetPadam) {
+        sheetPadam = ss.insertSheet("PelajarDibuang");
+        sheetPadam.appendRow(["Bil", "Nama Pelajar", "Tarikh Dipadam"]);
+      }
+      sheetPadam.appendRow([input.bil, input.nama, new Date()]);
+      return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    // FUNGSI ASAS: SIMPAN KEHADIRAN
+    var sheet = ss.getSheetByName("Kehadiran");
+    if (!sheet) {
+      sheet = ss.insertSheet("Kehadiran");
+      sheet.appendRow(["Timestamp", "Tarikh", "Kategori", "Unit", "Bil", "Nama Pelajar", "Kelas", "Kehadiran"]);
+    }
+    
+    var records = input.records;
     var timestamp = new Date();
     
     records.forEach(function(rec) {
-      sheet.appendRow([
-        timestamp, 
-        data.tarikh, 
-        data.kategori, 
-        data.unit, 
-        rec.bil, 
-        rec.nama, 
-        rec.kelas, 
-        rec.status
-      ]);
+      sheet.appendRow([timestamp, input.tarikh, input.kategori, input.unit, rec.bil, rec.nama, rec.kelas, rec.status]);
     });
     
     return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
@@ -326,7 +337,7 @@ function doPost(e) {
             { bil: 35, nama: "ATIKAH UMAIRAH BINTI BAKAR", kelas: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
             { bil: 36, nama: "BEATRICE SHARVINE ANAK THOMAS", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
             { bil: 37, nama: "CATHERINE CHOO MEI YING", kelas: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
-            { bil: 38, nama: "DEBBIE MIRANIE ANAK JUYAH", kelas: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
+            { bil: 38, nama: "DEBBIE MIRANIE ANAK JUYAH", class: "CARNEGIE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
             { bil: 39, nama: "DINA MATIUS", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
             { bil: 40, nama: "ELIZABETH SURING", kelas: "CARNEGIE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
             { bil: 41, nama: "ERVICKSON ENGGAT ANAK ERIC", kelas: "CARNEGIE", uniform: "KADET BOMBA", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
@@ -349,9 +360,7 @@ function doPost(e) {
         // 2. STATE APP & LOGIK UI
         // -------------------------------------------------------------
         
-        // Memuatkan senarai pelajar (Tarik dari memori jika ada yang pernah dibuang)
-        let studentsData = JSON.parse(localStorage.getItem('sistemkoq_pelajar')) || DEFAULT_STUDENTS_DATA;
-
+        let studentsData = JSON.parse(localStorage.getItem('sistemkoq_pelajar')) || [...DEFAULT_STUDENTS_DATA];
         let currentCategory = 'uniform'; 
         let currentStudents =[];
         let attendanceState = {};
@@ -363,17 +372,14 @@ function doPost(e) {
             setCategory('uniform');
             loadSettings();
             initCharts();
-            updateDashboardStats();
+            updateDashboardStats(); // Ini akan memuat turun senarai pelajar terpadam dari Google Sheet juga
         };
 
         // KAWALAN LOG MASUK ADMIN
         function switchMenu(menuId) {
-            
-            // JIKA MENU TETAPAN (ADMIN) DITEKAN
             if (menuId === 'tetapan') {
                 let isLogged = sessionStorage.getItem('admin_logged_in');
                 if (isLogged !== 'true') {
-                    // Minta Kata Laluan (Kata laluan lalai: admin123)
                     let pwd = prompt("🛡️ KAWALAN KESELAMATAN ADMIN\n\nSila masukkan kata laluan untuk menguruskan data pelajar dan sistem:\n(Petunjuk: admin123)");
                     
                     if (pwd === "admin123") {
@@ -381,13 +387,9 @@ function doPost(e) {
                         alert("Berjaya Log Masuk! Selamat datang Admin.");
                     } else if (pwd !== null) {
                         alert("❌ Kata laluan salah! Akses ditolak.");
-                        return; // Batal pertukaran tab
-                    } else {
-                        return; // Jika tekan Cancel
-                    }
+                        return;
+                    } else { return; }
                 }
-                
-                // Jika berjaya / sudah log masuk, jana jadual pengurusan pelajar
                 renderAdminStudentList();
             }
 
@@ -408,11 +410,10 @@ function doPost(e) {
             if (menuId === 'analisis') updateDashboardStats();
         }
 
-        // FUNGSI ADMIN: Log Keluar
         function logKeluarAdmin() {
             sessionStorage.removeItem('admin_logged_in');
             alert("Anda telah berjaya log keluar.");
-            switchMenu('kehadiran'); // Terus kembali ke tab kehadiran
+            switchMenu('kehadiran');
         }
 
         // FUNGSI ADMIN: Papar Senarai Pelajar
@@ -441,29 +442,39 @@ function doPost(e) {
             });
         }
 
-        // FUNGSI ADMIN: Padam Pelajar
+        // FUNGSI ADMIN: Padam Pelajar Secara Global (Google Sheet)
         function padamPelajar(bil) {
             let std = studentsData.find(s => s.bil === bil);
-            if (confirm(`AMARAN!\nAdakah anda pasti mahu memadam rekod pelajar ini dari senarai?\n\nNama: ${std.nama}`)) {
-                // Tapis (buang) pelajar tersebut dari tatasusunan data
-                studentsData = studentsData.filter(s => s.bil !== bil);
+            if (confirm(`AMARAN GLOBAL!\nAdakah anda pasti mahu memadam rekod pelajar ini untuk SEMUA peranti/pengguna lain?\n\nNama: ${std.nama}`)) {
                 
-                // Simpan data baharu ke memori browser
+                // 1. Padam di peranti ini serta merta supaya laju
+                studentsData = studentsData.filter(s => s.bil !== bil);
                 localStorage.setItem('sistemkoq_pelajar', JSON.stringify(studentsData));
                 
-                // Segarkan semula jadual admin
                 renderAdminStudentList();
-                
-                // Segarkan semula senarai drop-down di tab Kehadiran jika ia sedang dibuka
                 setCategory(currentCategory);
                 document.getElementById('studentContainer').classList.add('hidden');
                 document.getElementById('unitSelect').value = "";
                 
-                alert("✅ Pelajar berjaya dipadam daripada sistem.");
+                // 2. Hantar arahan ke Google Sheet supaya peranti lain akan tahu
+                let gasUrl = getGasUrl();
+                if (gasUrl) {
+                    fetch(gasUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: "padam", bil: bil.toString(), nama: std.nama })
+                    }).then(() => {
+                        alert("✅ Pelajar berjaya dipadam daripada Pelayan Utama (Google Sheet). Peranti lain yang buka sistem ini tidak akan dapat melihat nama ini lagi.");
+                    }).catch(err => {
+                        console.error(err);
+                        alert("Ralat menghantar arahan padam ke pelayan.");
+                    });
+                }
             }
         }
 
-        // --- FUNGSI ASAS KEHADIRAN & CARTA KEKAL SEPERTI BIASA ---
+        // --- FUNGSI ASAS KEHADIRAN & CARTA ---
 
         function setCategory(cat) {
             currentCategory = cat;
@@ -478,7 +489,7 @@ function doPost(e) {
             activeBtn.classList.remove('bg-white', 'text-gray-900');
             activeBtn.classList.add('bg-blue-50', 'text-blue-600');
 
-            let units = [...new Set(studentsData.map(s => s[cat]))].filter(val => val !== "" && val != null);
+            let units =[...new Set(studentsData.map(s => s[cat]))].filter(val => val !== "" && val != null);
             
             let select = document.getElementById('unitSelect');
             select.innerHTML = '<option value="">Sila Pilih Unit...</option>';
@@ -493,10 +504,7 @@ function doPost(e) {
             let unit = document.getElementById('unitSelect').value;
             let container = document.getElementById('studentContainer');
             
-            if (!unit) {
-                container.classList.add('hidden');
-                return;
-            }
+            if (!unit) { container.classList.add('hidden'); return; }
 
             currentStudents = studentsData.filter(s => s[currentCategory] === unit);
             
@@ -541,9 +549,7 @@ function doPost(e) {
             let tarikh = document.getElementById('tarikh').value;
             let unit = document.getElementById('unitSelect').value;
             
-            if(!tarikh || !unit) {
-                alert("Sila pastikan tarikh dan unit dipilih."); return;
-            }
+            if(!tarikh || !unit) { alert("Sila pastikan tarikh dan unit dipilih."); return; }
 
             let btnSimpan = document.getElementById('btnSimpan');
             btnSimpan.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...';
@@ -556,7 +562,6 @@ function doPost(e) {
                 status: attendanceState[std.bil]
             }));
 
-            // Backup Lokal
             savedRecords.push(...recordsToSave.map(r => ({...r, tarikh, kategori: currentCategory, unit})));
             localStorage.setItem('koko_records', JSON.stringify(savedRecords));
 
@@ -633,9 +638,21 @@ function doPost(e) {
                     let result = await res.json();
                     
                     if (result.status === 'success') {
+                        // 1. KEMASKINI KEHADIRAN
                         savedRecords = result.data; 
                         localStorage.setItem('koko_records', JSON.stringify(savedRecords)); 
                         
+                        // 2. KEMASKINI PELAJAR DIBUANG (GLOBAL SYNC)
+                        if (result.deleted && result.deleted.length > 0) {
+                            studentsData = DEFAULT_STUDENTS_DATA.filter(s => !result.deleted.includes(s.bil.toString()));
+                            localStorage.setItem('sistemkoq_pelajar', JSON.stringify(studentsData));
+                            
+                            // Segarkan jadual admin jika tab sedang terbuka
+                            if(document.getElementById('tetapan').classList.contains('active')) {
+                                renderAdminStudentList();
+                            }
+                        }
+
                         if(statusBadge) {
                             statusBadge.innerHTML = '<i class="fas fa-cloud-download-alt mr-1"></i> Data Google Sheet';
                             statusBadge.className = 'text-xs font-semibold text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-full shadow-sm flex items-center';
@@ -692,7 +709,7 @@ function doPost(e) {
                 data: {
                     labels:['Hadir', 'Tidak Hadir'],
                     datasets:[{
-                        data: [totalHadir, totalTidak],
+                        data:[totalHadir, totalTidak],
                         backgroundColor:['#10B981', '#EF4444'],
                         borderWidth: 0,
                         cutout: '70%'
