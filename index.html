@@ -1,15 +1,4 @@
 <!DOCTYPE html>
-<html lang="en">
-
-  <head>
-    <meta charset="UTF-8">
-    <title>SISTEM KEHADIRAN KO.Q</title>
-    
-
-  </head>
-    
-  <body>
-  <!DOCTYPE html>
 <html lang="ms">
 <head>
     <meta charset="UTF-8">
@@ -50,7 +39,7 @@
             </button>
             <button onclick="switchMenu('tetapan')" id="nav-tetapan" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
                 <i class="fas fa-cog w-5"></i>
-                <span>Tetapan</span>
+                <span>Tetapan (Admin)</span>
             </button>
         </nav>
     </aside>
@@ -172,14 +161,42 @@
 
             <!-- TAB 3: TETAPAN -->
             <div id="tetapan" class="tab-content fade-in">
-                <h2 class="text-2xl font-bold text-gray-800 mb-6">Tetapan Sambungan</h2>
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Tetapan & Pengurusan (Admin)</h2>
                 
+                <!-- BAHAGIAN BARU: PENGURUSAN PELAJAR -->
                 <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
-                    <h3 class="text-lg font-bold text-gray-800 mb-4">Sistem Tersambung Secara Automatik</h3>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-user-minus mr-2 text-red-500"></i>Pengurusan Pelajar Berhenti</h3>
+                        <button onclick="logKeluarAdmin()" class="text-xs bg-gray-100 text-gray-600 hover:bg-red-100 hover:text-red-600 px-3 py-1 rounded-full font-bold transition border">
+                            <i class="fas fa-sign-out-alt mr-1"></i> Log Keluar Admin
+                        </button>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Jika pelajar telah berpindah atau berhenti, anda boleh memadam nama mereka dari sistem. Data kehadiran lama di Google Sheet tidak akan terjejas.</p>
+                    
+                    <div class="overflow-y-auto rounded-lg border border-gray-200" style="max-height: 350px;">
+                        <table class="w-full text-sm text-left text-gray-500">
+                            <thead class="text-xs text-gray-700 uppercase bg-gray-100 sticky top-0 shadow-sm z-10">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 w-16">Bil</th>
+                                    <th scope="col" class="px-6 py-3">Nama Pelajar</th>
+                                    <th scope="col" class="px-6 py-3 w-48">Kelas</th>
+                                    <th scope="col" class="px-6 py-3 w-32 text-center">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminStudentList">
+                                <!-- Dijana oleh JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- BAHAGIAN LAMA: TETAPAN SAMBUNGAN -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4"><i class="fas fa-link mr-2 text-blue-500"></i>Sistem Tersambung Secara Automatik</h3>
                     
                     <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4 text-sm text-green-800">
                         <p class="font-bold mb-2"><i class="fas fa-check-circle mr-2"></i>URL Automatik Telah Diaktifkan!</p>
-                        <p>Sistem ini telah dikonfigurasi secara terus di dalam kod sumber. Anda tidak perlu lagi memasukkan URL Google Apps Script secara manual di komputer atau telefon bimbit lain. Sistem akan terus menyimpan dan membaca dari pangkalan data yang ditetapkan.</p>
+                        <p>Sistem ini telah dikonfigurasi secara terus di dalam kod sumber. Anda tidak perlu lagi memasukkan URL Google Apps Script secara manual di komputer atau telefon bimbit lain.</p>
                     </div>
 
                     <div class="mb-4">
@@ -262,22 +279,16 @@ function doPost(e) {
     <!-- Script Utama -->
     <script>
         // =============================================================
-        // TETAPAN AUTOMATIK GOOGLE SHEET (DI SINI)
+        // TETAPAN AUTOMATIK GOOGLE SHEET
         // =============================================================
-        // URL di bawah telah dimasukkan dan akan digunakan secara automatik
         const AUTOMATIK_GAS_URL = "https://script.google.com/macros/s/AKfycbx0rS92lXekG0w9hv-ob70KIudsdjLo-GqS8KBsid3vMKATGBeB0dcrdT6MUcyuCoVo/exec"; 
 
-        function getGasUrl() {
-            // Menggunakan URL automatik di atas untuk semua fungsi (Simpan & Baca)
-            return AUTOMATIK_GAS_URL;
-        }
+        function getGasUrl() { return AUTOMATIK_GAS_URL; }
+
         // =============================================================
-
-
-        // -------------------------------------------------------------
-        // 1. DATA PELAJAR
-        // -------------------------------------------------------------
-        const studentsData =[
+        // 1. DATA PELAJAR (DEFAULT / ASAL)
+        // =============================================================
+        const DEFAULT_STUDENTS_DATA =[
             { bil: 1, nama: "ANATASIA ANAK ACHAU", kelas: "SHAKESPEARE", uniform: "BSMM", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
             { bil: 2, nama: "AQIL ZIKRY ASUN BIN JEFRI", kelas: "SHAKESPEARE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "SOFTBALL" },
             { bil: 3, nama: "DANIEL RHAFELLY ANAK RAZIS", kelas: "SHAKESPEARE", uniform: "KADET POLIS", persatuan: "PERSATUAN TINGKATAN 6", sukan: "PICKLEBALL" },
@@ -337,6 +348,10 @@ function doPost(e) {
         // -------------------------------------------------------------
         // 2. STATE APP & LOGIK UI
         // -------------------------------------------------------------
+        
+        // Memuatkan senarai pelajar (Tarik dari memori jika ada yang pernah dibuang)
+        let studentsData = JSON.parse(localStorage.getItem('sistemkoq_pelajar')) || DEFAULT_STUDENTS_DATA;
+
         let currentCategory = 'uniform'; 
         let currentStudents =[];
         let attendanceState = {};
@@ -351,7 +366,31 @@ function doPost(e) {
             updateDashboardStats();
         };
 
+        // KAWALAN LOG MASUK ADMIN
         function switchMenu(menuId) {
+            
+            // JIKA MENU TETAPAN (ADMIN) DITEKAN
+            if (menuId === 'tetapan') {
+                let isLogged = sessionStorage.getItem('admin_logged_in');
+                if (isLogged !== 'true') {
+                    // Minta Kata Laluan (Kata laluan lalai: admin123)
+                    let pwd = prompt("🛡️ KAWALAN KESELAMATAN ADMIN\n\nSila masukkan kata laluan untuk menguruskan data pelajar dan sistem:\n(Petunjuk: admin123)");
+                    
+                    if (pwd === "admin123") {
+                        sessionStorage.setItem('admin_logged_in', 'true');
+                        alert("Berjaya Log Masuk! Selamat datang Admin.");
+                    } else if (pwd !== null) {
+                        alert("❌ Kata laluan salah! Akses ditolak.");
+                        return; // Batal pertukaran tab
+                    } else {
+                        return; // Jika tekan Cancel
+                    }
+                }
+                
+                // Jika berjaya / sudah log masuk, jana jadual pengurusan pelajar
+                renderAdminStudentList();
+            }
+
             document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
             document.getElementById(menuId).classList.add('active');
 
@@ -369,6 +408,63 @@ function doPost(e) {
             if (menuId === 'analisis') updateDashboardStats();
         }
 
+        // FUNGSI ADMIN: Log Keluar
+        function logKeluarAdmin() {
+            sessionStorage.removeItem('admin_logged_in');
+            alert("Anda telah berjaya log keluar.");
+            switchMenu('kehadiran'); // Terus kembali ke tab kehadiran
+        }
+
+        // FUNGSI ADMIN: Papar Senarai Pelajar
+        function renderAdminStudentList() {
+            let tbody = document.getElementById('adminStudentList');
+            tbody.innerHTML = '';
+            
+            if(studentsData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-500">Tiada pelajar dalam sistem.</td></tr>';
+                return;
+            }
+
+            studentsData.forEach((std, index) => {
+                tbody.innerHTML += `
+                    <tr class="bg-white border-b hover:bg-gray-50">
+                        <td class="px-6 py-4">${index + 1}</td>
+                        <td class="px-6 py-4 font-medium text-gray-900">${std.nama}</td>
+                        <td class="px-6 py-4 text-xs">${std.kelas}</td>
+                        <td class="px-6 py-4 text-center">
+                            <button onclick="padamPelajar(${std.bil})" class="bg-red-100 text-red-600 hover:bg-red-600 hover:text-white font-bold py-1 px-3 rounded text-xs transition-colors shadow-sm">
+                                <i class="fas fa-trash-alt mr-1"></i> Padam
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // FUNGSI ADMIN: Padam Pelajar
+        function padamPelajar(bil) {
+            let std = studentsData.find(s => s.bil === bil);
+            if (confirm(`AMARAN!\nAdakah anda pasti mahu memadam rekod pelajar ini dari senarai?\n\nNama: ${std.nama}`)) {
+                // Tapis (buang) pelajar tersebut dari tatasusunan data
+                studentsData = studentsData.filter(s => s.bil !== bil);
+                
+                // Simpan data baharu ke memori browser
+                localStorage.setItem('sistemkoq_pelajar', JSON.stringify(studentsData));
+                
+                // Segarkan semula jadual admin
+                renderAdminStudentList();
+                
+                // Segarkan semula senarai drop-down di tab Kehadiran jika ia sedang dibuka
+                setCategory(currentCategory);
+                document.getElementById('studentContainer').classList.add('hidden');
+                document.getElementById('unitSelect').value = "";
+                
+                alert("✅ Pelajar berjaya dipadam daripada sistem.");
+            }
+        }
+
+        // --- FUNGSI ASAS KEHADIRAN & CARTA KEKAL SEPERTI BIASA ---
+
         function setCategory(cat) {
             currentCategory = cat;
             
@@ -382,7 +478,7 @@ function doPost(e) {
             activeBtn.classList.remove('bg-white', 'text-gray-900');
             activeBtn.classList.add('bg-blue-50', 'text-blue-600');
 
-            let units =[...new Set(studentsData.map(s => s[cat]))].filter(val => val !== "" && val != null);
+            let units = [...new Set(studentsData.map(s => s[cat]))].filter(val => val !== "" && val != null);
             
             let select = document.getElementById('unitSelect');
             select.innerHTML = '<option value="">Sila Pilih Unit...</option>';
@@ -464,7 +560,6 @@ function doPost(e) {
             savedRecords.push(...recordsToSave.map(r => ({...r, tarikh, kategori: currentCategory, unit})));
             localStorage.setItem('koko_records', JSON.stringify(savedRecords));
 
-            // Gunakan URL automatik
             let gasUrl = getGasUrl();
             if (gasUrl) {
                 let payload = {
@@ -511,9 +606,6 @@ function doPost(e) {
             }, 600);
         }
 
-        // -------------------------------------------------------------
-        // 3. ANALISIS & CARTA
-        // -------------------------------------------------------------
         let chartInstances = {};
 
         function initCharts() {
@@ -663,14 +755,9 @@ function doPost(e) {
             });
         }
 
-        // -------------------------------------------------------------
-        // 4. TETAPAN PANGKALAN DATA
-        // -------------------------------------------------------------
         function loadSettings() {
             let url = getGasUrl();
-            if(url) {
-                document.getElementById('gasUrlInput').value = url;
-            }
+            if(url) { document.getElementById('gasUrlInput').value = url; }
         }
 
         function copyCode() {
@@ -679,11 +766,6 @@ function doPost(e) {
                 alert("Kod berjaya disalin! Sila paste di Google Apps Script (Code.gs)");
             });
         }
-
     </script>
 </body>
-</html>
-    
-  </body>
-  
 </html>
